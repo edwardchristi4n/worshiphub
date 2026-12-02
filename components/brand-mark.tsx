@@ -1,15 +1,18 @@
-import { Music2 } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-export default function BrandMark({ className }: { className?: string }) {
+type Props = { className?: string };
+
+/** Logo WorshipHub. Ukuran bawaan 36px; atur lewat className. */
+export default function BrandMark({ className }: Props) {
   return (
-    <span
-      className={cn(
-        "flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground",
-        className
-      )}
-    >
-      <Music2 className="size-[18px]" strokeWidth={2.5} />
-    </span>
+    <Image
+      src="/icons/logo.png"
+      alt="Logo WorshipHub"
+      width={36}
+      height={36}
+      priority
+      className={cn("size-9 shrink-0 rounded-xl", className)}
+    />
   );
 }

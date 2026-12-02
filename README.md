@@ -12,7 +12,8 @@ Aplikasi tim musik gereja: daftar lagu, setlist, dan chord sheet. Dibangun denga
 6. **Data lagu** (`/songs/new` dan `/songs/[id]/edit`, khusus admin): tambah dan ubah judul, penyanyi, jenis, bahasa, key, tempo, birama, serta tema. Lagu yang dipakai setlist tidak bisa dihapus.
 7. **Album** (`/albums`): daftar album dengan foto cover. Admin bisa menambah, mengubah, menghapus album, mengunggah cover, dan memilih serta mengurutkan lagu di dalamnya.
 8. **Setlist** (`/setlists`): daftar setlist per ibadah. WL dan admin membuat setlist, memilih lagu, mengatur urutan, dan menyimpan catatan setlist. Semua peran (termasuk pemusik) bisa mengatur key dan catatan teknis per lagu. Perubahan tercatat otomatis di riwayat.
-9. Sidebar di desktop, header dan navigasi bawah di HP.
+9. **Logo dan PWA**: ikon aplikasi dari logo tim, bisa dipasang ke layar utama HP (manifest), dan bekerja offline untuk halaman yang pernah dibuka plus halaman peringatan offline.
+10. Sidebar di desktop, header dan navigasi bawah di HP.
 
 ## Menjalankan di laptop
 
@@ -183,6 +184,8 @@ Menguji parser ChordPro dan grid, transpose, konversi not angka (dengan contoh S
 ```
 app/
   layout.tsx, globals.css       font, Toaster, token warna
+  manifest.ts                   manifest PWA (nama, ikon, warna tema)
+  service-worker-register.tsx   pasang service worker di build produksi
   login/                        halaman dan form login
   (app)/                        halaman yang butuh login
     layout.tsx                  sidebar, header HP, navigasi bawah
@@ -212,7 +215,7 @@ app/
       [id]/edit/                ubah setlist (WL dan admin)
 components/
   ui/                           komponen shadcn/ui
-  album-card.tsx, album-cover.tsx, icon-tile.tsx, key-badge.tsx, key-select.tsx, page-hero.tsx, section-card.tsx
+  album-card.tsx, album-cover.tsx, brand-mark.tsx, icon-tile.tsx, key-badge.tsx, key-select.tsx, page-hero.tsx, section-card.tsx
   sidebar.tsx, mobile-header.tsx, bottom-nav.tsx, nav-items.ts, user-menu.tsx
 hooks/
   use-unsaved-guard.ts          peringatan sebelum meninggalkan form
@@ -222,8 +225,12 @@ lib/
   albums.ts, setlists.ts        query album, setlist, dan URL cover
   cover-image.ts                potong dan kecilkan foto cover di browser
   songs.ts, song-filter.ts, song-stats.ts, auth.ts, ids.ts
+public/
+  icons/                        ikon PWA dan logo (192, 512, favicon)
+  sw.js                         service worker: cache aset, halaman offline
+  offline.html                  halaman pengganti saat koneksi putus
 proxy.ts                        penjaga halaman
-next.config.ts                  Next.js, Tailwind, header keamanan
+next.config.ts                  Next.js, Tailwind, optimasi gambar, header keamanan
 ```
 
 ## Panduan warna
@@ -247,6 +254,13 @@ Gaya matte: tanpa gradien dan bayangan berpendar. Putih dominan, biru muda sampa
 
 ## Langkah berikutnya
 
-1. PWA dan mode offline.
+1. Offline penuh: simpan chord dan setlist terakhir ke penyimpanan perangkat (sekarang hanya halaman dan gambar yang di-cache service worker).
 2. Riwayat perubahan setlist (tabel `setlist_logs` sudah terisi otomatis, tinggal ditampilkan).
 3. Kelola tema dan peran pengguna dari dalam aplikasi.
+
+## Performa
+
+1. Halaman aplikasi dirender di server untuk tiap permintaan karena bergantung pada login. Bila terasa lambat, periksa dulu **region serverless function di Vercel**: buka Project Settings, bagian Functions, lalu pilih region terdekat (Singapura). Database Supabase memang ada di Singapura, jadi region yang jauh menambah ratusan milidetik per halaman.
+2. Cover album dioptimasi otomatis lewat `next/image`: diunduh sekali, dikecilkan, lalu di-cache browser dan service worker.
+3. Aset statis (font, ikon, chunk) di-cache service worker setelah dibuka pertama kali.
+4. Menguji PWA di laptop: jalankan `npm run build` lalu `npm start` (bukan `npm run dev`), buka http://localhost:3000, cek tab Application di DevTools. Service worker sengaja tidak aktif saat dev supaya cache tidak mengganggu hot reload.

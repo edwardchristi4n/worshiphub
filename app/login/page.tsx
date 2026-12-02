@@ -21,7 +21,7 @@ export default function LoginPage() {
           ))}
         </svg>
         <div className="relative mx-auto max-w-sm">
-          <BrandMark className="size-12 bg-none bg-white text-primary shadow-none" />
+          <BrandMark className="size-14" />
           <h1 className="mt-6 text-[28px] font-extrabold leading-tight tracking-tight">
             Selamat datang di WorshipHub
           </h1>
