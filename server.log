@@ -4,6 +4,6 @@
 
 ▲ Next.js 16.4.6
 - Local:         http://localhost:3000
-- Network:       http://10.32.246.147:3000
-✓ Ready in 165ms
-✓ Running next.config.ts took 30ms
+- Network:       http://10.31.241.242:3000
+✓ Ready in 198ms
+✓ Running next.config.ts took 35ms
