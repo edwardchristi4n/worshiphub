@@ -3,10 +3,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Check, ChevronRight, PencilLine, StickyNote, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, Guitar, PencilLine, StickyNote, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import YouTubeEmbed from "@/components/youtube-embed";
 import type { SetlistItem, SongOption } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { addSetlistSong, moveSetlistSong, removeSetlistSong } from "../actions";
@@ -102,97 +103,110 @@ export default function SetlistItems({ setlistId, items, options, canManage }: P
               {editingId === item.id ? (
                 <ItemKeyEditor item={item} onDone={() => setEditingId(null)} />
               ) : (
-                <div className="flex items-center gap-3">
-                  <span className="w-6 shrink-0 text-right text-sm font-semibold tabular-nums text-muted-foreground">
-                    {i + 1}
-                  </span>
-                  <KeyTile value={item.key} />
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/songs/${item.song.id}`}
-                      className="group flex items-center gap-1 font-bold hover:text-primary"
-                    >
-                      <span className="truncate">{item.song.judul}</span>
-                      <ChevronRight className="hidden size-4 shrink-0 text-muted-foreground group-hover:text-primary sm:block" />
-                    </Link>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {item.song.artis ?? "Penyanyi belum diisi"}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      {item.song.punya_chord && (
-                        <Badge className="border-transparent bg-highlight-soft text-highlight">
-                          <Check />
-                          Chord
-                        </Badge>
-                      )}
-                      {(item.song.key_pria || item.song.key_wanita) && (
-                        <span className="text-xs text-muted-foreground">
-                          {[
-                            item.song.key_pria && `Pria ${item.song.key_pria}`,
-                            item.song.key_wanita && `Wanita ${item.song.key_wanita}`,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
+                <>
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 shrink-0 text-right text-sm font-semibold tabular-nums text-muted-foreground">
+                      {i + 1}
+                    </span>
+                    <KeyTile value={item.key} />
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/songs/${item.song.id}`}
+                        className="group flex items-center gap-1 font-bold hover:text-primary"
+                      >
+                        <span className="truncate">{item.song.judul}</span>
+                        <ChevronRight className="hidden size-4 shrink-0 text-muted-foreground group-hover:text-primary sm:block" />
+                      </Link>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {item.song.artis ?? "Penyanyi belum diisi"}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {item.song.punya_chord && (
+                          <Badge className="border-transparent bg-highlight-soft text-highlight">
+                            <Check />
+                            Chord
+                          </Badge>
+                        )}
+                        {(item.song.key_pria || item.song.key_wanita) && (
+                          <span className="text-xs text-muted-foreground">
+                            {[
+                              item.song.key_pria && `Pria ${item.song.key_pria}`,
+                              item.song.key_wanita && `Wanita ${item.song.key_wanita}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
+                      </div>
+                      {item.catatan && (
+                        <p className="mt-1.5 flex items-start gap-1.5 text-sm text-highlight">
+                          <StickyNote className="mt-0.5 size-4 shrink-0" />
+                          <span className="whitespace-pre-line">{item.catatan}</span>
+                        </p>
                       )}
                     </div>
-                    {item.catatan && (
-                      <p className="mt-1.5 flex items-start gap-1.5 text-sm text-highlight">
-                        <StickyNote className="mt-0.5 size-4 shrink-0" />
-                        <span className="whitespace-pre-line">{item.catatan}</span>
-                      </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setEditingId(item.id)}
+                      className="h-9 gap-1.5 rounded-lg font-semibold"
+                    >
+                      <PencilLine className="size-4" />
+                      <span className="hidden sm:inline">Atur key</span>
+                      <span className="sm:hidden">Key</span>
+                    </Button>
+                    {canManage && (
+                      <div className="flex shrink-0 flex-col gap-0.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          disabled={busy || i === 0}
+                          onClick={() => moveItem(i, i - 1)}
+                          aria-label={`Naikkan ${item.song.judul}`}
+                        >
+                          <ArrowUp />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          disabled={busy || i === order.length - 1}
+                          onClick={() => moveItem(i, i + 1)}
+                          aria-label={`Turunkan ${item.song.judul}`}
+                        >
+                          <ArrowDown />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          disabled={busy}
+                          onClick={() => removeItem(item.id)}
+                          aria-label={`Keluarkan ${item.song.judul} dari setlist`}
+                        >
+                          <X />
+                        </Button>
+                      </div>
                     )}
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => setEditingId(item.id)}
-                    className="h-9 gap-1.5 rounded-lg font-semibold"
-                  >
-                    <PencilLine className="size-4" />
-                    <span className="hidden sm:inline">Atur key</span>
-                    <span className="sm:hidden">Key</span>
-                  </Button>
-                  {canManage && (
-                    <div className="flex shrink-0 flex-col gap-0.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        disabled={busy || i === 0}
-                        onClick={() => moveItem(i, i - 1)}
-                        aria-label={`Naikkan ${item.song.judul}`}
-                      >
-                        <ArrowUp />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        disabled={busy || i === order.length - 1}
-                        onClick={() => moveItem(i, i + 1)}
-                        aria-label={`Turunkan ${item.song.judul}`}
-                      >
-                        <ArrowDown />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        disabled={busy}
-                        onClick={() => removeItem(item.id)}
-                        aria-label={`Keluarkan ${item.song.judul} dari setlist`}
-                      >
-                        <X />
-                      </Button>
+                  {(item.aransemen || item.youtube_url) && (
+                    <div className="mt-2.5 space-y-2.5 border-t pt-2.5 ml-[92px]">
+                      {item.aransemen && (
+                        <p className="flex items-start gap-1.5 text-sm text-primary">
+                          <Guitar className="mt-0.5 size-4 shrink-0" />
+                          <span className="whitespace-pre-line">{item.aransemen}</span>
+                        </p>
+                      )}
+                      {item.youtube_url && <YouTubeEmbed url={item.youtube_url} title={item.song.judul} />}
                     </div>
                   )}
-                </div>
+                </>
               )}
             </li>
           ))}

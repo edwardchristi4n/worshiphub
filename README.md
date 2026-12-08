@@ -11,7 +11,7 @@ Aplikasi tim musik gereja: daftar lagu, setlist, dan chord sheet. Dibangun denga
 5. **Editor chord** (`/songs/[id]/chord`, admin dan pemusik): tulis ChordPro dengan pratinjau langsung, atau **impor dari not angka**. Chord juga bisa dihapus.
 6. **Data lagu** (`/songs/new` dan `/songs/[id]/edit`, khusus admin): tambah dan ubah judul, penyanyi, jenis, bahasa, key, tempo, birama, serta tema. Lagu yang dipakai setlist tidak bisa dihapus.
 7. **Album** (`/albums`): daftar album dengan foto cover. Admin bisa menambah, mengubah, menghapus album, mengunggah cover, dan memilih serta mengurutkan lagu di dalamnya.
-8. **Setlist** (`/setlists`): daftar setlist per ibadah. WL dan admin membuat setlist, memilih lagu, mengatur urutan, dan menyimpan catatan setlist. Semua peran (termasuk pemusik) bisa mengatur key dan catatan teknis per lagu. Perubahan tercatat otomatis di riwayat.
+8. **Setlist** (`/setlists`): daftar setlist per ibadah. WL dan admin membuat setlist, memilih lagu, mengatur urutan, dan menyimpan catatan setlist. Setlist hanya terlihat oleh pembuatnya, anggota yang diundang WL, dan admin (setlist lama tetap terbuka untuk semua anggota terdaftar). Setiap lagu bisa menyimpan **link YouTube** yang diputar langsung di halaman plus catatan **aransemen** (misalnya versi lain yang mau dipakai). Semua anggota yang tergabung bisa mengatur key, catatan, video, dan aransemen per lagu. Perubahan tercatat otomatis di riwayat.
 9. **Logo dan PWA**: ikon aplikasi dari logo tim, bisa dipasang ke layar utama HP (manifest), dan bekerja offline untuk halaman yang pernah dibuka plus halaman peringatan offline.
 10. Sidebar di desktop, header dan navigasi bawah di HP.
 
@@ -54,7 +54,7 @@ Remove-Item .next -Recurse -Force
 
 Beranda yang benar ada di `app\(app)\page.tsx`, bukan `app\page.tsx`.
 
-Untuk fitur Album, jalankan juga migrasi `20261202000000_albums.sql` di SQL Editor Supabase (lihat README backend). Untuk editor lagu, izin chord pemusik, dan setlist, jalankan juga `20261203000000_chord_pemusik.sql` dan `20261204000000_save_song.sql`.
+Untuk fitur Album, jalankan juga migrasi `20261202000000_albums.sql` di SQL Editor Supabase (lihat README backend). Untuk editor lagu, izin chord pemusik, dan setlist, jalankan juga `20261203000000_chord_pemusik.sql` dan `20261204000000_save_song.sql`. Untuk setlist privat (undangan WL) plus video YouTube dan aransemen per lagu, jalankan `20261208000000_setlist_access.sql`.
 
 ## Jika `npm install` gagal di Windows
 
@@ -177,7 +177,7 @@ Parser dan transpose ditulis sendiri di `lib/chord` (tanpa library tambahan). Li
 npm test
 ```
 
-Menguji parser ChordPro dan grid, transpose, konversi not angka (dengan contoh Sgala Puji Syukur), filter lagu, statistik Beranda, dan pengalihan aman setelah login.
+Menguji parser ChordPro dan grid, transpose, konversi not angka (dengan contoh Sgala Puji Syukur), filter lagu, statistik Beranda, pengalihan aman setelah login, dan pembacaan link YouTube.
 
 ## Struktur folder
 
@@ -207,24 +207,26 @@ app/
       actions.ts                simpan dan hapus album di server, cek admin
     setlists/
       page.tsx                  daftar setlist, akan datang dan sudah lewat
-      actions.ts                simpan, hapus, isi, dan urutkan setlist di server
+      actions.ts                simpan, hapus, isi, urutkan setlist, undang anggota di server
       _form/                    form setlist, tombol hapus
-      _item/                    daftar lagu setlist, atur key dan catatan, tambah lagu
+      _item/                    daftar lagu setlist, atur key, catatan, video, aransemen, tambah lagu
       new/                      buat setlist (WL dan admin)
       [id]/page.tsx             detail setlist
+      [id]/_access/             daftar anggota dan undangan setlist
       [id]/edit/                ubah setlist (WL dan admin)
 components/
   ui/                           komponen shadcn/ui
   album-card.tsx, album-cover.tsx, brand-mark.tsx, icon-tile.tsx, key-badge.tsx, key-select.tsx, page-hero.tsx, section-card.tsx
+  youtube-embed.tsx             video YouTube rujukan, diputar di tempat
   sidebar.tsx, mobile-header.tsx, bottom-nav.tsx, nav-items.ts, user-menu.tsx
 hooks/
   use-unsaved-guard.ts          peringatan sebelum meninggalkan form
 lib/
   chord/                        parser ChordPro, transpose, not angka, tes
   supabase/                     env, klien browser dan server
-  albums.ts, setlists.ts        query album, setlist, dan URL cover
+  albums.ts, setlists.ts        query album, setlist, anggota setlist, dan URL cover
   cover-image.ts                potong dan kecilkan foto cover di browser
-  songs.ts, song-filter.ts, song-stats.ts, auth.ts, ids.ts
+  songs.ts, song-filter.ts, song-stats.ts, auth.ts, ids.ts, youtube.ts
 public/
   icons/                        ikon PWA dan logo (192, 512, favicon)
   sw.js                         service worker: cache aset, halaman offline

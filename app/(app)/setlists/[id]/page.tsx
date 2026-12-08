@@ -8,10 +8,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { canManageSetlist, requireProfile } from "@/lib/auth";
 import { parseUUID } from "@/lib/ids";
 import { listSongOptions } from "@/lib/songs";
-import { getSetlist } from "@/lib/setlists";
-import type { SongOption } from "@/lib/types";
+import { getSetlist, listProfileOptions } from "@/lib/setlists";
+import type { ProfileOption, SongOption } from "@/lib/types";
 import DeleteSetlistButton from "../_form/delete-setlist-button";
 import SetlistItems from "../_item/setlist-items";
+import SetlistAccess from "./_access/setlist-access";
 
 export const metadata = { title: "Detail Setlist | WorshipHub" };
 
@@ -46,11 +47,17 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { profile, supabase } = await requireProfile();
   const canManage = canManageSetlist(profile.role);
 
-  const [{ setlist, failed }, { options, failed: optionsFailed }] = await Promise.all([
-    getSetlist(supabase, id),
-    canManage ? listSongOptions(supabase) : Promise.resolve({ options: [] as SongOption[], failed: false }),
-  ]);
-  if (failed || optionsFailed) return <LoadError title="Setlist gagal dimuat" retryHref={`/setlists/${id}`} />;
+  const [{ setlist, failed }, { options, failed: optionsFailed }, { profiles, failed: profilesFailed }] =
+    await Promise.all([
+      getSetlist(supabase, id),
+      canManage ? listSongOptions(supabase) : Promise.resolve({ options: [] as SongOption[], failed: false }),
+      canManage
+        ? listProfileOptions(supabase)
+        : Promise.resolve({ profiles: [] as ProfileOption[], failed: false }),
+    ]);
+  if (failed || optionsFailed || profilesFailed) {
+    return <LoadError title="Setlist gagal dimuat" retryHref={`/setlists/${id}`} />;
+  }
   if (!setlist) notFound();
 
   return (
@@ -84,6 +91,15 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
         )}
       </section>
+
+      <SetlistAccess
+        setlistId={setlist.id}
+        myId={profile.id}
+        creator={setlist.creator}
+        collaborators={setlist.collaborators}
+        options={profiles}
+        canManage={canManage}
+      />
 
       <SetlistItems
         key={JSON.stringify(setlist.items)}

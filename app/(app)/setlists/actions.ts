@@ -3,10 +3,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { canManageSetlist, requireProfile } from "@/lib/auth";
 import { parseUUID } from "@/lib/ids";
+import { parseYouTubeVideoId } from "@/lib/youtube";
 
 const MAX_NAME = 120;
 const MAX_NOTE = 1000;
 const MAX_ITEM_NOTE = 1000;
+const MAX_YOUTUBE_URL = 500;
+const MAX_ARRANGEMENT = 1000;
 const KEY = /^[A-G](#|b)?m?$/;
 
 export type SetlistActionResult = { ok: true; id: string } | { ok: false; message: string };
@@ -120,6 +123,8 @@ export async function updateSetlistItem(input: {
   itemId: string;
   key: string | null;
   catatan: string;
+  youtubeUrl: string;
+  aransemen: string;
 }): Promise<SetlistActionResult> {
   if (typeof input !== "object" || input === null) return { ok: false, message: "Data yang dikirim tidak valid." };
   if (!parseUUID(input.itemId)) return { ok: false, message: "Data yang dikirim tidak valid." };
@@ -131,12 +136,27 @@ export async function updateSetlistItem(input: {
   if (catatan !== null && catatan.length > MAX_ITEM_NOTE) {
     return { ok: false, message: `Catatan terlalu panjang (maksimal ${MAX_ITEM_NOTE} karakter).` };
   }
+  const youtubeUrl = trimmedOrNull(input.youtubeUrl);
+  if (youtubeUrl === undefined) return { ok: false, message: "Data link video tidak valid." };
+  if (youtubeUrl !== null) {
+    if (youtubeUrl.length > MAX_YOUTUBE_URL) {
+      return { ok: false, message: `Link YouTube terlalu panjang (maksimal ${MAX_YOUTUBE_URL} karakter).` };
+    }
+    if (!parseYouTubeVideoId(youtubeUrl)) {
+      return { ok: false, message: "Link YouTube tidak dikenali. Pakai tautan youtube.com/watch, youtu.be, atau shorts." };
+    }
+  }
+  const aransemen = trimmedOrNull(input.aransemen);
+  if (aransemen === undefined) return { ok: false, message: "Data aransemen tidak valid." };
+  if (aransemen !== null && aransemen.length > MAX_ARRANGEMENT) {
+    return { ok: false, message: `Catatan aransemen terlalu panjang (maksimal ${MAX_ARRANGEMENT} karakter).` };
+  }
 
   const { supabase } = await requireProfile();
 
   const { data, error } = await supabase
     .from("setlist_items")
-    .update({ key, catatan })
+    .update({ key, catatan, youtube_url: youtubeUrl, aransemen })
     .eq("id", input.itemId)
     .select("id")
     .single();
@@ -192,6 +212,67 @@ export async function moveSetlistSong(input: {
 async function setlistExists(supabase: SupabaseClient, id: string) {
   const { data } = await supabase.from("setlists").select("id").eq("id", id).maybeSingle();
   return Boolean(data);
+}
+
+export async function addSetlistCollaborator(input: {
+  setlistId: string;
+  profileId: string;
+}): Promise<SetlistActionResult> {
+  if (typeof input !== "object" || input === null) return { ok: false, message: "Data yang dikirim tidak valid." };
+  if (!parseUUID(input.setlistId)) return { ok: false, message: "Setlist tidak valid." };
+  if (!parseUUID(input.profileId)) return { ok: false, message: "Akun anggota tidak valid." };
+
+  const { supabase, profile } = await requireProfile();
+  if (!canManageSetlist(profile.role)) {
+    return { ok: false, message: "Hanya WL atau admin yang bisa mengundang anggota ke setlist." };
+  }
+
+  const exists = await setlistExists(supabase, input.setlistId);
+  if (!exists) return { ok: false, message: "Setlist tidak ditemukan atau tidak bisa diakses." };
+
+  const { data, error } = await supabase
+    .from("setlist_collaborators")
+    .insert({ setlist_id: input.setlistId, profile_id: input.profileId, added_by: profile.id })
+    .select("profile_id")
+    .single();
+
+  if (error || !data) {
+    console.error("addSetlistCollaborator", error?.code, error?.message);
+    if (error?.code === "23505") return { ok: false, message: "Orang ini sudah tergabung di setlist." };
+    if (error?.code === "23503") return { ok: false, message: "Akun tidak ditemukan. Muat ulang halaman lalu coba lagi." };
+    return { ok: false, message: "Undangan gagal disimpan. Periksa koneksi lalu coba lagi." };
+  }
+  return { ok: true, id: data.profile_id as string };
+}
+
+export async function removeSetlistCollaborator(input: {
+  setlistId: string;
+  profileId: string;
+}): Promise<SetlistActionResult> {
+  if (typeof input !== "object" || input === null) return { ok: false, message: "Data yang dikirim tidak valid." };
+  if (!parseUUID(input.setlistId)) return { ok: false, message: "Setlist tidak valid." };
+  if (!parseUUID(input.profileId)) return { ok: false, message: "Akun anggota tidak valid." };
+
+  const { supabase, profile } = await requireProfile();
+  if (!canManageSetlist(profile.role)) {
+    return { ok: false, message: "Hanya WL atau admin yang bisa mengeluarkan anggota dari setlist." };
+  }
+
+  const { data, error } = await supabase
+    .from("setlist_collaborators")
+    .delete()
+    .eq("setlist_id", input.setlistId)
+    .eq("profile_id", input.profileId)
+    .select("profile_id");
+
+  if (error) {
+    console.error("removeSetlistCollaborator", error.code, error.message);
+    return { ok: false, message: "Anggota gagal dikeluarkan. Periksa koneksi lalu coba lagi." };
+  }
+  if (!data || data.length === 0) {
+    return { ok: false, message: "Orang ini sudah bukan anggota setlist. Muat ulang halaman." };
+  }
+  return { ok: true, id: input.profileId };
 }
 
 async function nextUrutan(supabase: SupabaseClient, setlistId: string) {

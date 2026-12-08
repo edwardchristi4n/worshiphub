@@ -72,12 +72,26 @@ export type Setlist = {
   jumlah_lagu: number;
 };
 
+/** Profil singkat untuk daftar anggota dan undangan setlist. */
+export type ProfileOption = {
+  id: string;
+  nama: string;
+  role: Role;
+};
+
 export type SetlistItem = {
   id: string;
   urutan: number;
   key: string | null;
   catatan: string | null;
+  youtube_url: string | null;
+  aransemen: string | null;
   song: Pick<Song, "id" | "judul" | "artis" | "key_pria" | "key_wanita" | "punya_chord">;
 };
 
-export type SetlistDetail = Omit<Setlist, "jumlah_lagu"> & { items: SetlistItem[] };
+export type SetlistDetail = Omit<Setlist, "jumlah_lagu"> & {
+  items: SetlistItem[];
+  created_by: string | null;
+  creator: ProfileOption | null;
+  collaborators: ProfileOption[];
+};
